@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PlainDrop 是轻量的菜单栏和系统托盘工具。自动去除复制时夹带的格式，在本机处理。">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f7f6ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#181a16" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PlainDrop — 复制有格式，粘贴纯文本">
+  <meta property="og:description" content="PlainDrop 是轻量的菜单栏和系统托盘工具。自动去除复制时夹带的格式，在本机处理。">
+  <meta property="og:url" content="https://xbsheng.github.io/plaindrop/">
+  <link rel="canonical" href="https://xbsheng.github.io/plaindrop/">
+  <link rel="alternate" hreflang="zh-CN" href="https://xbsheng.github.io/plaindrop/">
+  <link rel="alternate" hreflang="en" href="https://xbsheng.github.io/plaindrop/en.html">
+  <link rel="alternate" hreflang="x-default" href="https://xbsheng.github.io/plaindrop/">
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./site.css">
+  <script src="./demo.js" defer></script>
+  <title>PlainDrop — 复制有格式，粘贴纯文本</title>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="top wrap">
+    <a class="wordmark" href="./"><img src="./mark.svg" alt="" width="32" height="32">PlainDrop</a>
+    <nav aria-label="主导航">
+      <a class="nav-section" href="#tray">使用</a>
+      <a class="nav-section" href="#platforms">平台</a>
+      <a class="nav-section" href="#faq">FAQ</a>
+      <a class="language" href="./en.html" hreflang="en" lang="en">English</a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow"><span></span>菜单栏与系统托盘工具</p>
+        <h1 id="hero-title">复制有格式，<br>粘贴<span>纯文本。</span></h1>
+        <p class="intro">从网页或文档复制，用平时的快捷键粘贴。PlainDrop 自动去掉符合条件的富文本格式，保留文字和换行。</p>
+        <a class="primary" href="#demo">试试去格式 <span aria-hidden="true">↘</span></a>
+      </div>
+      <div class="art" aria-hidden="true">
+        <div class="track"></div><div class="sheet back"></div>
+        <div class="sheet front"><i></i><i></i><i></i></div>
+        <img src="./mark.svg" alt="" width="104" height="104">
+      </div>
+    </section>
+    <section class="demo wrap" id="demo" aria-labelledby="demo-title">
+      <div class="section-head"><h2 id="demo-title">格式留下，文字带走</h2><p>使用内置示例，网页不会访问你的剪贴板。</p></div>
+      <div class="compare">
+        <div class="panel">
+          <h3><span class="dot"></span>复制前 · 富文本</h3>
+          <div id="source"><strong>周五设计评审</strong><br><em>请在 16:00 前提交首页草稿。</em><br><span class="sample-link">参考资料：项目概览</span></div>
+        </div>
+        <div class="panel">
+          <h3><span class="dot result-dot"></span>粘贴后 · 纯文本</h3>
+          <pre id="result" data-ready="纯文本已生成。" data-reset="已重置演示。" data-empty="点击下方按钮生成纯文本。">周五设计评审
+请在 16:00 前提交首页草稿。
+参考资料：项目概览</pre>
+        </div>
+      </div>
+      <div class="demo-actions" hidden>
+        <button class="primary" id="strip" type="button">去掉格式 <span aria-hidden="true">→</span></button>
+        <button class="quiet" id="reset" type="button" disabled>重置</button>
+        <span class="status" id="status" role="status"></span>
+      </div>
+    </section>
+    <section class="tray wrap" id="tray" aria-labelledby="tray-title">
+      <div><h2 id="tray-title">在托盘里，随用随开</h2>
+        <ol class="steps">
+          <li>启动应用，在菜单栏或系统托盘打开 PlainDrop。</li>
+          <li>「自动清理」默认开启。复制一段支持的富文本，再照常粘贴。</li>
+          <li>想保留下一次的格式时，选择「仅跳过下次复制」。也可以关闭自动清理，按需使用「立即清理」。</li>
+        </ol>
+      </div>
+      <figure class="tray-figure">
+        <div class="tray-bar" aria-hidden="true"><span class="document-icon">≡</span></div>
+        <ul class="tray-menu">
+          <li><span aria-hidden="true">✓</span>自动清理<span class="sr-only">已开启</span></li>
+          <li><span aria-hidden="true"></span>仅跳过下次复制</li>
+          <li><span aria-hidden="true"></span>立即清理</li>
+          <li><span aria-hidden="true"></span>移除链接追踪参数</li>
+          <li><span aria-hidden="true"></span>设置…</li>
+          <li><span aria-hidden="true"></span>退出 PlainDrop</li>
+        </ul>
+        <figcaption>macOS 菜单示意 · 默认设置</figcaption>
+      </figure>
+    </section>
+    <section class="platforms wrap" id="platforms" aria-labelledby="platform-title">
+      <h2 id="platform-title">在你的桌面上使用</h2>
+      <div class="platform-grid">
+        <article><h3>macOS</h3><p class="platform-tag">菜单栏 · macOS 14+</p><p>启动 PlainDrop.app，在菜单栏找到文档图标。Apple 芯片选 arm64，Intel 选 amd64。应用使用临时签名，未经 Apple 公证。</p><p>系统允许注册时，按 ⌘⌥⇧P 立即清理。</p></article>
+        <article><h3>Windows</h3><p class="platform-tag">系统托盘 · amd64 / arm64</p><p>解压后运行 PlainDrop.exe。图标可能在任务栏的折叠区。未知来源或带额外剪贴板格式的内容可能会跳过。</p><p>快捷键注册成功时，Ctrl+Alt+V 立即清理，Ctrl+Alt+K 跳过下次。</p></article>
+        <article><h3>Linux</h3><p class="platform-tag">X11 自动清理 · Wayland 手动</p><p>X11 自动清理需要 StatusNotifier / AppIndicator 托盘，支持符合条件的单项文本，上限 128 KiB。没有托盘时可运行 plaindrop --settings。</p><p>Wayland 下运行 plaindrop --clean，粘贴到纯文本编辑区，再选中复制。Wayland 和 XWayland 都不会被后台改写。</p></article>
+      </div>
+    </section>
+    <section class="privacy wrap" id="privacy" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">剪贴板留在本机</h2>
+      <p>PlainDrop 在本机处理文本，不保存剪贴板历史，也不上传剪贴板内容。它会跳过已标记为敏感的项目，但对未标记文本的判断取决于来源能否识别。</p>
+    </section>
+    <section class="faq wrap" id="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">常见问题</h2>
+      <div><details><summary>为什么这次复制没有清理？</summary><p>来源应用需要同时提供纯文本。文件、图片、混合数据、已标记的敏感内容，以及平台无法确认安全的项目都会跳过。来源和敏感性识别取决于系统和应用提供的信息。</p></details>
+      <details><summary>怎样保留一次格式？</summary><p>复制前打开「仅跳过下次复制」。开关会在下一次符合条件的自动清理时复位，遇到不安全或已排除的项目会继续等待。</p></details>
+      <details><summary>能按应用排除吗？</summary><p>在设置中每行填一个应用标识。macOS 用应用包标识符，Windows 用可执行文件名或路径，Linux X11 用剪贴板所有者报告的标识。可识别来源时会忽略大小写匹配。</p></details>
+      <details><summary>移除链接追踪参数会改什么？</summary><p>默认关闭。开启后会移除符合条件的 HTTP(S) 链接中的已知追踪参数，例如 utm_source 和 fbclid。遇到凭据、不规范查询或未知参数时，整个链接保持原样。</p></details>
+      <details><summary>在哪里下载安装包？</summary><p>此官网暂未提供安装包。已有安装包时，可按上面的平台说明启动。</p></details></div>
+    </section>
+  </main>
+  <footer class="wrap footer">
+    <a class="wordmark" href="./"><img src="./mark.svg" alt="" width="24" height="24">PlainDrop</a>
+    <a href="https://github.com/xbsheng/plaindrop">官网 GitHub 仓库 <span aria-hidden="true">↗</span></a>
+  </footer>
+</body>
+</html>
