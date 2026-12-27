@@ -30,26 +30,34 @@ var (
 	winWindowPID         = winUser.NewProc("GetWindowThreadProcessId")
 	winOpenProcess       = winKernel.NewProc("OpenProcess")
 	winProcessName       = winKernel.NewProc("QueryFullProcessImageNameW")
+	winProcessAppID      = winKernel.NewProc("GetApplicationUserModelId")
 )
 
-func winSource(owner uintptr) string {
+func winSource(owner uintptr) (source, appID string) {
 	var pid uint32
 	winWindowPID.Call(owner, uintptr(unsafe.Pointer(&pid)))
 	if pid == 0 {
-		return ""
+		return "", ""
 	}
 	process, _, _ := winOpenProcess.Call(0x1000, 0, uintptr(pid)) // PROCESS_QUERY_LIMITED_INFORMATION
 	if process == 0 {
-		return ""
+		return "", ""
 	}
 	defer winCloseHandle.Call(process)
 	buf := make([]uint16, 32768)
 	size := uint32(len(buf))
 	ok, _, _ := winProcessName.Call(process, 0, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&size)))
 	if ok == 0 || size == 0 || size > uint32(len(buf)) {
-		return ""
+		return "", ""
 	}
-	return syscall.UTF16ToString(buf[:size])
+	source = syscall.UTF16ToString(buf[:size])
+	var identity [256]uint16
+	length := uint32(len(identity))
+	status, _, _ := winProcessAppID.Call(process, uintptr(unsafe.Pointer(&length)), uintptr(unsafe.Pointer(&identity[0])))
+	if status == 0 && length > 0 && length <= uint32(len(identity)) {
+		appID = syscall.UTF16ToString(identity[:length])
+	}
+	return source, appID
 }
 
 func winReadFormats() ([]winClipboardFormat, bool) {
@@ -161,8 +169,9 @@ func (a *winApp) cleanClipboard(manual bool, expected uintptr) (busy bool) {
 	if owner == 0 || (owner == a.hwnd && !manual) {
 		return false
 	}
-	source := winSource(owner)
-	if source == "" || winSensitiveSource(source) || (!manual && winSourceExcluded(source, a.policy.Excluded)) {
+	source, appID := winSource(owner)
+	if source == "" || winSensitiveSource(source) || winSensitiveSource(appID) ||
+		(!manual && winSourceExcluded(source, a.policy.Excluded, appID)) {
 		return false
 	}
 	formats, ok := winReadFormats()

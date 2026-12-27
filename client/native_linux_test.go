@@ -62,3 +62,17 @@ func TestLinuxExcludedSettings(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
+
+func TestLinuxDesktopSourceKeepsLegacyAndPackageSpecificExclusions(t *testing.T) {
+	source := "/app/bin/editor\nflatpak:org.example.Editor"
+	for _, entry := range []string{"editor", "/app/bin/editor", "flatpak:org.example.Editor"} {
+		if !linuxSourceExcluded([]string{entry}, source) {
+			t.Errorf("source did not match %q", entry)
+		}
+	}
+	for _, entry := range []string{"/app/bin/Editor", "flatpak:org.other.Editor"} {
+		if linuxSourceExcluded([]string{entry}, source) {
+			t.Errorf("source unexpectedly matched %q", entry)
+		}
+	}
+}

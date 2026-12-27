@@ -1,4 +1,7 @@
 #include "native_linux.h"
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #include "_cgo_export.h"
 
 #include <X11/Xatom.h>
@@ -66,6 +69,39 @@ int pd_source_safe(const char *source) {
     return safe;
 }
 
+static char *desktop_identity(pid_t pid, const char *executable) {
+    const char *snap = NULL;
+    if (g_str_has_prefix(executable, "/snap/"))
+        snap = executable + strlen("/snap/");
+    else if (g_str_has_prefix(executable, "/var/lib/snapd/snap/"))
+        snap = executable + strlen("/var/lib/snapd/snap/");
+    if (snap) {
+        const char *end = strchr(snap, '/');
+        if (end && end > snap)
+            return g_strdup_printf("snap:%.*s", (int)(end - snap), snap);
+    }
+
+    // Access the Flatpak instance metadata inside the owner's mount namespace
+    // when the OS allows it. Keep the executable path for old exclusions.
+    g_autofree char *info = g_strdup_printf("/proc/%ld/root/.flatpak-info", (long)pid);
+    int fd = open(info, O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOFOLLOW);
+    if (fd < 0) return NULL;
+    char data[16384];
+    struct stat attributes;
+    ssize_t count = -1;
+    if (fstat(fd, &attributes) == 0 && S_ISREG(attributes.st_mode))
+        count = read(fd, data, sizeof(data));
+    close(fd);
+    if (count <= 0 || (size_t)count == sizeof(data)) return NULL;
+    g_autoptr(GKeyFile) metadata = g_key_file_new();
+    if (g_key_file_load_from_data(metadata, data, count, G_KEY_FILE_NONE, NULL)) {
+        g_autofree char *name = g_key_file_get_string(metadata, "Application", "name", NULL);
+        if (name && *name && strspn(name, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") == strlen(name))
+            return g_strconcat("flatpak:", name, NULL);
+    }
+    return NULL;
+}
+
 static char *source_for(Window owner) {
     XResClientIdSpec spec = { owner, XRES_CLIENT_ID_PID_MASK };
     long count = 0;
@@ -89,12 +125,19 @@ static char *source_for(Window owner) {
     g_free(path);
     if (!exe)
         return NULL;
-    char *source = g_path_get_basename(exe);
-    g_free(exe);
-    if (!pd_source_safe(source)) {
-        g_free(source);
+    g_autofree char *base = g_path_get_basename(exe);
+    if (!pd_source_safe(base)) {
+        g_free(exe);
         return NULL;
     }
+    g_autofree char *identity = desktop_identity(pid, exe);
+    if (!identity) return exe;
+    if (!pd_source_safe(identity)) {
+        g_free(exe);
+        return NULL;
+    }
+    char *source = g_strconcat(exe, "\n", identity, NULL);
+    g_free(exe);
     return source;
 }
 

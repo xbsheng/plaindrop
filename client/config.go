@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 )
 
@@ -14,6 +15,7 @@ import (
 var policyFileMu sync.RWMutex
 
 type savedPolicy struct {
+	Language  string   `json:"language,omitempty"`
 	Auto      bool     `json:"auto"`
 	CleanURLs bool     `json:"cleanURLs"`
 	Excluded  []string `json:"excluded"`
@@ -61,7 +63,7 @@ func readPolicy(path string) (Policy, error) {
 		return Policy{}, err
 	}
 	return Policy{
-		Auto: settings.Auto, CleanURLs: settings.CleanURLs, Excluded: settings.Excluded,
+		Auto: settings.Auto, CleanURLs: settings.CleanURLs, Excluded: settings.Excluded, Language: settingsLanguage(settings.Language),
 	}, nil
 }
 
@@ -75,7 +77,7 @@ func SavePolicy(p Policy) error {
 
 func writePolicy(path string, p Policy) error {
 	data, err := json.MarshalIndent(savedPolicy{
-		Auto: p.Auto, CleanURLs: p.CleanURLs, Excluded: p.Excluded,
+		Auto: p.Auto, CleanURLs: p.CleanURLs, Excluded: p.Excluded, Language: settingsLanguage(p.Language),
 	}, "", "  ")
 	if err != nil {
 		return err
@@ -101,4 +103,49 @@ func writePolicy(path string, p Policy) error {
 	policyFileMu.Lock()
 	defer policyFileMu.Unlock()
 	return os.Rename(file.Name(), path)
+}
+
+func settingsLanguage(value string) string {
+	switch value {
+	case "zh-CN", "en":
+		return value
+	default:
+		return ""
+	}
+}
+
+func languageAt(index int) string {
+	switch index {
+	case 1:
+		return "zh-CN"
+	case 2:
+		return "en"
+	default:
+		return ""
+	}
+}
+
+func languageIndex(value string) int {
+	switch value {
+	case "zh-CN":
+		return 1
+	case "en":
+		return 2
+	default:
+		return 0
+	}
+}
+
+// Picker selections use newlines as separators, since executable paths can
+// contain commas and leading or trailing spaces.
+func parseSelectedSources(text string) []string {
+	var sources []string
+	seen := make(map[string]bool)
+	for _, source := range strings.Split(text, "\n") {
+		if source != "" && !seen[source] {
+			seen[source] = true
+			sources = append(sources, source)
+		}
+	}
+	return sources
 }

@@ -85,10 +85,13 @@ func winSourceBase(source string) string {
 	return source[last+1:]
 }
 
-func winSourceExcluded(source string, exclusions []string) bool {
+func winSourceExcluded(source string, exclusions []string, appID string) bool {
 	base := winSourceBase(source)
 	for _, excluded := range exclusions {
 		entry := strings.TrimSpace(excluded)
+		if appID != "" && strings.EqualFold(entry, winPackagedPrefix+appID) {
+			return true
+		}
 		if strings.EqualFold(entry, base) || strings.EqualFold(strings.ReplaceAll(entry, "/", `\`), source) {
 			return true
 		}

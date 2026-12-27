@@ -1,3 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <path fill="#2e3436" d="M6 1h4a1 1 0 0 1 1 1h2a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1-1zm0 2v1h4V3zm-2 1v9h8V4h-1v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4zm2 4h4v1H6zm0 2h4v1H6z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><path fill="#000" fill-rule="evenodd" d="M64 5C54 22 17 52 17 77a47 47 0 0 0 94 0C111 52 74 22 64 5ZM46 58h36a4 4 0 0 1 0 8H46a4 4 0 0 1 0-8Zm0 15h36a4 4 0 0 1 0 8H46a4 4 0 0 1 0-8Zm0 15h23a4 4 0 0 1 0 8H46a4 4 0 0 1 0-8Z"/></svg>

@@ -89,7 +89,7 @@ try:
     menu = dbus.Interface(bus.get_object(name, exported_menu), "com.canonical.dbusmenu")
     expected_entries = {
         "Clean automatically", "Skip next eligible copy", "Clean clipboard now",
-        "Remove URL tracking", "Settings and excluded apps", "Quit",
+        "Remove URL tracking", "Settings…", "Quit",
     }
     entries = {}
 
@@ -176,6 +176,20 @@ try:
     check_preserved("rich")
     command("--clean")
     wait_for(lambda: "text/html" not in offers(), "manual clean did not bypass exclusions")
+    daemon.terminate()
+    assert daemon.wait(timeout=3) == 0
+    specific = work / "Editor, Inc"
+    specific.mkdir()
+    exact_only = specific / "fixture"
+    shutil.copy2(fixture, exact_only)
+    persisted["excluded"] = [str(exact_only)]
+    config.write_text(json.dumps(persisted))
+    daemon = subprocess.Popen([app])
+    children.append(daemon)
+    json.loads(read_message(watcher))
+    check_preserved("rich", binary=exact_only)
+    start(fixture, "rich", "identical executable name, different path")
+    wait_for(lambda: "text/html" not in offers(), "exact path exclusion matched another app")
     daemon.terminate()
     assert daemon.wait(timeout=3) == 0
     print("X11 integration passed")

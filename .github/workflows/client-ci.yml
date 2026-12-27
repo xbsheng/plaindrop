@@ -42,13 +42,30 @@ jobs:
       - name: Package macOS or Linux
         if: runner.os != 'Windows'
         run: ./scripts/package.sh
+      - name: Smoke test packaged macOS settings and clipboard
+        if: runner.os == 'macOS'
+        run: |
+          scratch=$(mktemp -d)
+          trap 'rm -rf "$scratch"' EXIT
+          ditto -x -k dist/PlainDrop-*-darwin-*.zip "$scratch"
+          "$scratch/PlainDrop.app/Contents/MacOS/PlainDrop" --private-pasteboard "PlainDrop.Test.$(uuidgen)" --settings-preview "$scratch/preview"
+          swift packaging/macos/smoke.swift "$scratch/PlainDrop.app"
       - name: Package Debian
         if: runner.os == 'Linux'
-        run: sh packaging/linux/build-deb.sh 0.1.0 dist
+        run: sh packaging/linux/build-deb.sh "$(cat VERSION)" dist
       - name: Package Windows
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/package.ps1
+      - name: Write package checksums
+        shell: bash
+        run: |
+          cd dist
+          if command -v sha256sum >/dev/null; then
+            find . -maxdepth 1 -type f ! -name SHA256SUMS -exec sha256sum {} + > SHA256SUMS
+          else
+            find . -maxdepth 1 -type f ! -name SHA256SUMS -exec shasum -a 256 {} + > SHA256SUMS
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: PlainDrop-${{ runner.os }}-${{ runner.arch }}
@@ -56,4 +73,5 @@ jobs:
             client/dist/*.zip
             client/dist/*.tar.gz
             client/dist/*.deb
+            client/dist/SHA256SUMS
           if-no-files-found: error

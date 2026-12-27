@@ -24,6 +24,7 @@ esac
 mkdir -p "$pkg/DEBIAN" "$pkg/usr/bin"
 CGO_ENABLED=1 go build -trimpath -o "$pkg/usr/bin/plaindrop" .
 install -Dm644 packaging/linux/plaindrop.desktop "$pkg/usr/share/applications/plaindrop.desktop"
+install -Dm644 packaging/icons/plaindrop.svg "$pkg/usr/share/icons/hicolor/scalable/apps/plaindrop.svg"
 install -Dm644 packaging/linux/plaindrop-symbolic.svg "$pkg/usr/share/icons/hicolor/scalable/apps/plaindrop-symbolic.svg"
 install -Dm644 packaging/linux/README.md "$pkg/usr/share/doc/plaindrop/README.md"
 printf '%s\n' \

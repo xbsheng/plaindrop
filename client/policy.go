@@ -8,6 +8,7 @@ import (
 type Policy struct {
 	Auto, SkipNext, CleanURLs bool
 	Excluded                  []string
+	Language                  string
 }
 
 func Process(p Policy, text, source string, rich, unsafeData, manual bool) (out string, write, consumed bool) {

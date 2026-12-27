@@ -23,7 +23,8 @@ parent=$(dirname -- "$destination")
 scratch=$(mktemp -d "$parent/.plaindrop.XXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 bundle="$scratch/PlainDrop.app"
-mkdir -p "$bundle/Contents/MacOS"
+mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
+cp "$root/packaging/macos/PlainDrop.icns" "$root/packaging/icons/PlainDropTray.png" "$bundle/Contents/Resources/"
 cp "$root/packaging/macos/Info.plist" "$bundle/Contents/Info.plist"
 cd "$root"
 MACOSX_DEPLOYMENT_TARGET=14.0 CGO_ENABLED=1 go build -trimpath -ldflags="-s -w" -o "$bundle/Contents/MacOS/PlainDrop" .

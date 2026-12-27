@@ -125,7 +125,7 @@ func TestWinExclusionsAndSensitiveSources(t *testing.T) {
 		{`c:\PROGRAM FILES\Editor\editor.exe`, true},
 		{`D:\Editor\editor.exe`, false},
 	} {
-		if got := winSourceExcluded(tc.source, exclusions); got != tc.excluded {
+		if got := winSourceExcluded(tc.source, exclusions, ""); got != tc.excluded {
 			t.Errorf("source %q excluded: got %v, want %v", tc.source, got, tc.excluded)
 		}
 	}

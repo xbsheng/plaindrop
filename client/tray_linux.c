@@ -10,8 +10,10 @@
 
 static GApplication *application;
 static AppIndicator *indicator;
-static GtkWidget *menu, *auto_item, *skip_item, *urls_item, *clean_item;
-static GtkWidget *window, *auto_button, *skip_button, *urls_button, *excluded_view;
+static GtkWidget *menu, *auto_item, *skip_item, *urls_item, *clean_item, *settings_item, *quit_item;
+static GtkWidget *window, *auto_button, *skip_button, *urls_button, *language_combo, *description, *exclusions_button, *clean_button;
+static int language;
+static gboolean system_chinese;
 static char *excluded_setting;
 static gboolean chinese, clipboard_available, startup_failed, syncing;
 static gboolean automatic, skip, urls;
@@ -47,15 +49,36 @@ static gboolean quit_signal(gpointer data) {
 }
 
 static void close_settings(GtkWidget *widget, gpointer data) {
-    window = auto_button = skip_button = urls_button = excluded_view = NULL;
+    window = auto_button = skip_button = urls_button = language_combo = description = exclusions_button = clean_button = NULL;
 }
 
-static void set_excluded_buffer(void) {
-    if (excluded_view)
-        gtk_text_buffer_set_text(gtk_text_view_get_buffer(GTK_TEXT_VIEW(excluded_view)), excluded_setting, -1);
+static void localize(void) {
+    gtk_menu_item_set_label(GTK_MENU_ITEM(auto_item), label("Clean automatically", "自动清理"));
+    gtk_menu_item_set_label(GTK_MENU_ITEM(skip_item), label("Skip next eligible copy", "仅跳过下次符合条件的复制"));
+    gtk_menu_item_set_label(GTK_MENU_ITEM(urls_item), label("Remove URL tracking", "移除链接追踪参数"));
+    gtk_menu_item_set_label(GTK_MENU_ITEM(clean_item), label("Clean clipboard now", "立即清理剪贴板"));
+    gtk_menu_item_set_label(GTK_MENU_ITEM(settings_item), label("Settings…", "设置…"));
+    gtk_menu_item_set_label(GTK_MENU_ITEM(quit_item), label("Quit", "退出"));
+    if (!window) return;
+    gtk_window_set_title(GTK_WINDOW(window), label("PlainDrop Settings", "PlainDrop 设置"));
+    gtk_button_set_label(GTK_BUTTON(auto_button), label("Clean automatically", "自动清理"));
+    gtk_button_set_label(GTK_BUTTON(skip_button), label("Skip next eligible copy", "仅跳过下次符合条件的复制"));
+    gtk_button_set_label(GTK_BUTTON(urls_button), label("Remove link tracking parameters", "移除链接追踪参数"));
+    gtk_button_set_label(GTK_BUTTON(exclusions_button), label("Excluded Applications…", "排除应用…"));
+    if (clean_button)
+        gtk_button_set_label(GTK_BUTTON(clean_button), label("Clean clipboard now", "立即清理剪贴板"));
+    if (description)
+        gtk_label_set_text(GTK_LABEL(description), label(
+            "Background cleaning is unavailable in this session. Paste text below, then select and copy it to get plain text.",
+            "此会话不支持后台清理。将文字粘贴到下方，再选中并复制即可得到纯文本。"));
+    gtk_combo_box_text_remove_all(GTK_COMBO_BOX_TEXT(language_combo));
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(language_combo), label("Language · Follow System", "语言 · 跟随系统"));
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(language_combo), "简体中文");
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(language_combo), "English");
+    gtk_combo_box_set_active(GTK_COMBO_BOX(language_combo), language);
 }
 
-void pd_sync(int next_auto, int next_skip, int next_urls, const char *excluded) {
+void pd_sync(int next_auto, int next_skip, int next_urls, int next_language, const char *excluded) {
     syncing = TRUE;
     automatic = next_auto;
     skip = next_skip;
@@ -71,7 +94,11 @@ void pd_sync(int next_auto, int next_skip, int next_urls, const char *excluded) 
     if (g_strcmp0(excluded_setting, excluded) != 0) {
         g_free(excluded_setting);
         excluded_setting = g_strdup(excluded);
-        set_excluded_buffer();
+    }
+    if (language != next_language) {
+        language = next_language;
+        chinese = language == 1 || (language == 0 && system_chinese);
+        localize();
     }
     syncing = FALSE;
 }
@@ -94,13 +121,19 @@ static void button_toggle(GtkToggleButton *button, gpointer action) {
         pdGoAction(GPOINTER_TO_INT(action), gtk_toggle_button_get_active(button), NULL);
 }
 
-static void save_exclusions(GtkButton *button, gpointer data) {
-    GtkTextBuffer *buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(excluded_view));
-    GtkTextIter start, end;
-    gtk_text_buffer_get_bounds(buffer, &start, &end);
-    char *value = gtk_text_buffer_get_text(buffer, &start, &end, FALSE);
-    pdGoAction(PD_EXCLUDED, 0, value);
-    g_free(value);
+static void edit_exclusions(GtkButton *button, gpointer data) {
+    pd_linux_picker(window, chinese, excluded_setting);
+}
+
+static void change_language(GtkComboBox *combo, gpointer data) {
+    if (!syncing) {
+        int selected = gtk_combo_box_get_active(combo);
+        if (!pdGoAction(PD_LANGUAGE, selected, NULL)) {
+            syncing = TRUE;
+            gtk_combo_box_set_active(combo, language);
+            syncing = FALSE;
+        }
+    }
 }
 
 static void clean(GtkWidget *item, gpointer data) {
@@ -117,12 +150,13 @@ static GtkWidget *check_button(GtkWidget *box, const char *caption, gboolean act
     return button;
 }
 
-static void add_label(GtkWidget *box, const char *caption) {
+static GtkWidget *add_label(GtkWidget *box, const char *caption) {
     GtkWidget *text = gtk_label_new(caption);
     gtk_label_set_line_wrap(GTK_LABEL(text), TRUE);
     gtk_label_set_max_width_chars(GTK_LABEL(text), 52);
     gtk_label_set_xalign(GTK_LABEL(text), 0);
     gtk_box_pack_start(GTK_BOX(box), text, FALSE, FALSE, 0);
+    return text;
 }
 
 static GtkWidget *text_area(GtkWidget *box, int height) {
@@ -136,11 +170,12 @@ static GtkWidget *text_area(GtkWidget *box, int height) {
     return view;
 }
 
-static void add_button(GtkWidget *box, const char *caption, GCallback callback) {
+static GtkWidget *add_button(GtkWidget *box, const char *caption, GCallback callback) {
     GtkWidget *button = gtk_button_new_with_label(caption);
     gtk_widget_set_halign(button, GTK_ALIGN_START);
     gtk_box_pack_start(GTK_BOX(box), button, FALSE, FALSE, 0);
     g_signal_connect(button, "clicked", callback, NULL);
+    return button;
 }
 
 static void open_settings(GtkWidget *item, gpointer data) {
@@ -149,30 +184,41 @@ static void open_settings(GtkWidget *item, gpointer data) {
         return;
     }
     window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
-    gtk_window_set_title(GTK_WINDOW(window), "PlainDrop");
+    gtk_window_set_icon_name(GTK_WINDOW(window), "plaindrop");
     gtk_window_set_default_size(GTK_WINDOW(window), 420, -1);
     g_signal_connect(window, "destroy", G_CALLBACK(close_settings), NULL);
 
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
     gtk_container_set_border_width(GTK_CONTAINER(box), 16);
     gtk_container_add(GTK_CONTAINER(window), box);
+    GtkWidget *heading = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+    GtkWidget *icon = gtk_image_new_from_icon_name("plaindrop", GTK_ICON_SIZE_DIALOG);
+    gtk_box_pack_start(GTK_BOX(heading), icon, FALSE, FALSE, 0);
+    GtkWidget *name = add_label(heading, "PlainDrop");
+    PangoAttrList *attributes = pango_attr_list_new();
+    pango_attr_list_insert(attributes, pango_attr_weight_new(PANGO_WEIGHT_BOLD));
+    pango_attr_list_insert(attributes, pango_attr_scale_new(1.35));
+    gtk_label_set_attributes(GTK_LABEL(name), attributes);
+    pango_attr_list_unref(attributes);
+    gtk_box_pack_start(GTK_BOX(box), heading, FALSE, FALSE, 0);
+    language_combo = gtk_combo_box_text_new();
+    gtk_widget_set_halign(language_combo, GTK_ALIGN_START);
+    gtk_box_pack_start(GTK_BOX(box), language_combo, FALSE, FALSE, 0);
+    g_signal_connect(language_combo, "changed", G_CALLBACK(change_language), NULL);
     if (!clipboard_available) {
-        add_label(box, label("Background cleaning is unavailable in this session. Paste text into the box, then select and copy it to get plain text.",
-                             "此会话不支持后台清理。将文字粘贴到下方文本框，再选中并复制即可得到纯文本。"));
+        description = add_label(box, "");
         text_area(box, 100);
     }
-    auto_button = check_button(box, label("Clean automatically", "自动清理"), automatic, PD_AUTO);
-    skip_button = check_button(box, label("Skip next eligible copy", "仅跳过下次符合条件的复制"), skip, PD_SKIP);
-    urls_button = check_button(box, label("Remove URL tracking", "移除链接追踪参数"), urls, PD_URLS);
+    auto_button = check_button(box, "", automatic, PD_AUTO);
+    skip_button = check_button(box, "", skip, PD_SKIP);
+    urls_button = check_button(box, "", urls, PD_URLS);
     if (clipboard_available)
-        add_button(box, label("Clean clipboard now", "立即清理剪贴板"), G_CALLBACK(clean));
-
-    add_label(box, label("Excluded X11 applications. Enter one executable name per line.",
-                         "排除的 X11 应用。每行输入一个可执行文件名。"));
-    excluded_view = text_area(box, 74);
-    set_excluded_buffer();
-    add_button(box, label("Save exclusions", "保存排除列表"), G_CALLBACK(save_exclusions));
-    add_button(box, label("Quit PlainDrop", "退出 PlainDrop"), G_CALLBACK(quit_action));
+        clean_button = add_button(box, "", G_CALLBACK(clean));
+    gtk_box_pack_start(GTK_BOX(box), gtk_separator_new(GTK_ORIENTATION_HORIZONTAL), FALSE, FALSE, 0);
+    exclusions_button = add_button(box, "", G_CALLBACK(edit_exclusions));
+    syncing = TRUE;
+    localize();
+    syncing = FALSE;
     gtk_widget_show_all(window);
     gtk_window_present(GTK_WINDOW(window));
 }
@@ -200,9 +246,12 @@ static void startup(GApplication *app, gpointer data) {
         return;
     }
     g_application_hold(app);
-    GtkIconTheme *theme = gtk_icon_theme_get_default();
-    const char *icon = gtk_icon_theme_has_icon(theme, "plaindrop-symbolic")
-        ? "plaindrop-symbolic" : "edit-paste-symbolic";
+    g_autofree char *executable = g_file_read_link("/proc/self/exe", NULL);
+    g_autofree char *directory = executable ? g_path_get_dirname(executable) : NULL;
+    g_autofree char *icons = directory ? g_build_filename(directory, "icons", NULL) : NULL;
+    if (icons && g_file_test(icons, G_FILE_TEST_IS_DIR))
+        gtk_icon_theme_append_search_path(gtk_icon_theme_get_default(), icons);
+    const char *icon = "plaindrop-symbolic";
     const char *type = g_getenv("XDG_SESSION_TYPE");
     const char *wayland = g_getenv("WAYLAND_DISPLAY");
     const char *wayland_socket = g_getenv("WAYLAND_SOCKET");
@@ -217,12 +266,14 @@ static void startup(GApplication *app, gpointer data) {
     clean_item = menu_entry(label("Clean clipboard now", "立即清理剪贴板"), G_CALLBACK(clean));
     gtk_widget_set_sensitive(clean_item, clipboard_available);
     urls_item = menu_check(label("Remove URL tracking", "移除链接追踪参数"), PD_URLS);
-    menu_entry(label("Settings and excluded apps", "设置与排除应用"), G_CALLBACK(open_settings));
-    menu_entry(label("Quit", "退出"), G_CALLBACK(quit_action));
+    settings_item = menu_entry(label("Settings…", "设置…"), G_CALLBACK(open_settings));
+    quit_item = menu_entry(label("Quit", "退出"), G_CALLBACK(quit_action));
     gtk_widget_show_all(menu);
 
     indicator = g_object_new(plain_drop_indicator_get_type(), "id", "plaindrop",
         "category", "ApplicationStatus", "icon-name", icon, NULL);
+    if (icons && g_file_test(icons, G_FILE_TEST_IS_DIR))
+        app_indicator_set_icon_theme_path(indicator, icons);
     app_indicator_set_title(indicator, "PlainDrop");
     app_indicator_set_menu(indicator, GTK_MENU(menu));
     app_indicator_set_status(indicator, APP_INDICATOR_STATUS_ACTIVE);
@@ -266,7 +317,8 @@ static void shutdown_app(GApplication *app, gpointer data) {
 
 int pd_run(const char *argument) {
     const char *const *languages = g_get_language_names();
-    chinese = languages[0] && g_str_has_prefix(languages[0], "zh");
+    system_chinese = languages[0] && g_str_has_prefix(languages[0], "zh");
+    chinese = system_chinese;
     application = g_application_new("io.github.plaindrop.PlainDrop", G_APPLICATION_HANDLES_COMMAND_LINE);
     g_signal_connect(application, "startup", G_CALLBACK(startup), NULL);
     g_signal_connect(application, "command-line", G_CALLBACK(command_line), NULL);

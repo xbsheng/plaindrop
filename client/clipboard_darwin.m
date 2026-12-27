@@ -2,14 +2,12 @@
 #import <Carbon/Carbon.h>
 #import "_cgo_export.h"
 #import "clipboard_darwin.h"
+#import "settings_darwin.h"
+#define label pd_label
 
 static const NSUInteger maxTextBytes = 8 * 1024 * 1024;
 static NSString *const sourceType = @"org.nspasteboard.source";
 static NSString *const utf16Type = @"public.utf16-external-plain-text";
-
-static NSString *label(NSString *english, NSString *chinese) {
-    return [NSLocale.preferredLanguages.firstObject hasPrefix:@"zh"] ? chinese : english;
-}
 
 static BOOL sensitiveApp(NSString *source) {
     NSString *name = source.lowercaseString;
@@ -103,7 +101,7 @@ static BOOL replaceText(NSPasteboard *board, NSInteger generation, NSData *text,
 @property(nonatomic, copy) NSString *lastSource;
 @property(nonatomic) NSInteger seen;
 @property(nonatomic) BOOL privateBoard;
-@property(nonatomic) BOOL editing;
+@property(nonatomic, copy) NSString *previewDirectory;
 @property(nonatomic) BOOL processing;
 @property(nonatomic) BOOL frontChanged;
 @property(nonatomic) NSInteger lastWrite;
@@ -147,11 +145,10 @@ static OSStatus onHotkey(EventHandlerCallRef next, EventRef event, void *context
                 selector:@selector(frontChanged:) name:NSWorkspaceDidActivateApplicationNotification object:nil];
     }
     self.status = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
-    NSImage *icon = [NSImage imageWithSystemSymbolName:@"text.document"
-                             accessibilityDescription:@"PlainDrop"];
+    NSImage *icon = [NSImage imageNamed:@"PlainDropTray"];
+    icon.size = NSMakeSize(18, 18);
     icon.template = YES;
-    self.status.button.image = icon;
-    if (!icon) self.status.button.title = @"≡";
+    self.status.button.image = icon ?: NSApp.applicationIconImage;
     self.status.button.toolTip = @"PlainDrop";
 
     NSMenu *menu = [[NSMenu alloc] initWithTitle:@"PlainDrop"];
@@ -168,6 +165,10 @@ static OSStatus onHotkey(EventHandlerCallRef next, EventRef event, void *context
     [self add:menu title:label(@"Quit PlainDrop", @"退出 PlainDrop") action:@selector(quit:) key:@"q"];
     self.status.menu = menu;
     pd_refresh();
+    if (self.previewDirectory.length) {
+        pd_preview_settings(self.previewDirectory.fileSystemRepresentation);
+        return;
+    }
 
     if (!self.privateBoard) {
         EventTypeSpec spec = {kEventClassKeyboard, kEventHotKeyPressed};
@@ -213,6 +214,7 @@ static OSStatus onHotkey(EventHandlerCallRef next, EventRef event, void *context
         self.seen = generation;
     }
 
+    if (!manual && pd_source_excluded((char *)front.UTF8String)) return;
     BOOL rich = NO;
     NSData *data = nil;
     if ((manual || self.automatic.state == NSControlStateValueOn) &&
@@ -250,7 +252,7 @@ static OSStatus onHotkey(EventHandlerCallRef next, EventRef event, void *context
 }
 
 - (void)tick:(NSTimer *)timer {
-    if (!self.editing) [self process:NO];
+    [self process:NO];
     self.lastFront = [self front];
     self.frontChanged = NO;
 }
@@ -261,45 +263,24 @@ static OSStatus onHotkey(EventHandlerCallRef next, EventRef event, void *context
     pd_change((int)item.tag, NULL);
 }
 - (void)clean:(id)sender {
-    if (!self.editing) [self process:YES];
+    [self process:YES];
 }
 - (void)quit:(id)sender { [NSApp terminate:nil]; }
 - (void)menuNeedsUpdate:(NSMenu *)menu { pd_refresh(); }
 
-- (void)settings:(id)sender {
-    if (self.editing) return;
-    self.editing = YES;
-    NSAlert *alert = [[NSAlert alloc] init];
-    alert.messageText = label(@"Excluded Applications", @"排除应用");
-    alert.informativeText = label(@"Enter one bundle identifier per line.", @"每行输入一个应用的 Bundle ID。");
-    [alert addButtonWithTitle:label(@"Save", @"保存")];
-    [alert addButtonWithTitle:label(@"Cancel", @"取消")];
-    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 0, 350, 130)];
-    scroll.hasVerticalScroller = YES;
-    scroll.borderType = NSBezelBorder;
-    NSTextView *editor = [[NSTextView alloc] initWithFrame:scroll.contentView.bounds];
-    editor.verticallyResizable = YES;
-    editor.autoresizingMask = NSViewWidthSizable;
-    editor.font = [NSFont monospacedSystemFontOfSize:13 weight:NSFontWeightRegular];
-    editor.automaticQuoteSubstitutionEnabled = NO;
-    editor.automaticDashSubstitutionEnabled = NO;
-    editor.continuousSpellCheckingEnabled = NO;
-    char *excluded = pd_exclusions();
-    editor.string = [NSString stringWithUTF8String:excluded] ?: @"";
-    free(excluded);
-    scroll.documentView = editor;
-    alert.accessoryView = scroll;
-    [alert.window setInitialFirstResponder:editor];
-    [NSApp activate];
-    if ([alert runModal] == NSAlertFirstButtonReturn) {
-        pd_change(4, (char *)editor.string.UTF8String);
-    }
-    self.lastFront = @"";
-    self.editing = NO;
-}
+- (void)settings:(id)sender { pd_show_settings(); }
 @end
 
-void pd_menu_state(int automatic, int skip, int links) {
+void pd_menu_state(int automatic, int skip, int links, int language) {
+    pd_sync_settings(automatic, links, language);
+    NSArray *titles = @[label(@"Clean Automatically", @"自动清理"),
+        label(@"Skip Next Copy", @"仅跳过下次复制"), label(@"Clean Now", @"立即清理"),
+        label(@"Remove Link Tracking", @"移除链接追踪参数"), @"",
+        label(@"Settings…", @"设置…"), label(@"Quit PlainDrop", @"退出 PlainDrop")];
+    [app.status.menu.itemArray enumerateObjectsUsingBlock:^(NSMenuItem *item, NSUInteger index, BOOL *stop) {
+        if (!item.separatorItem) item.title = titles[index];
+    }];
+
     app.automatic.state = automatic ? NSControlStateValueOn : NSControlStateValueOff;
     app.skip.state = skip ? NSControlStateValueOn : NSControlStateValueOff;
     app.links.state = links ? NSControlStateValueOn : NSControlStateValueOff;
@@ -313,7 +294,7 @@ void pd_save_error(void) {
     [alert runModal];
 }
 
-void pd_run(const char *privateBoard) {
+void pd_run(const char *privateBoard, const char *previewDirectory) {
     @autoreleasepool {
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
@@ -321,6 +302,7 @@ void pd_run(const char *privateBoard) {
         app.privateBoard = privateBoard && *privateBoard;
         app.board = app.privateBoard ? [NSPasteboard pasteboardWithName:[NSString stringWithUTF8String:privateBoard]]
                                      : NSPasteboard.generalPasteboard;
+        app.previewDirectory = [NSString stringWithUTF8String:previewDirectory];
         NSApp.delegate = app;
         [NSApp run];
         NSApp.delegate = nil;

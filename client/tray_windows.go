@@ -2,7 +2,6 @@ package main
 
 import (
 	"runtime"
-	"strings"
 	"syscall"
 	"unsafe"
 )
@@ -29,7 +28,6 @@ var (
 	winRemoveListener      = winUser.NewProc("RemoveClipboardFormatListener")
 	winRegisterHotkey      = winUser.NewProc("RegisterHotKey")
 	winUnregisterHotkey    = winUser.NewProc("UnregisterHotKey")
-	winCreateIcon          = winUser.NewProc("CreateIcon")
 	winDestroyIcon         = winUser.NewProc("DestroyIcon")
 	winNotifyIcon          = winShell.NewProc("Shell_NotifyIconW")
 	winCreateMenu          = winUser.NewProc("CreatePopupMenu")
@@ -114,14 +112,15 @@ type winNotifyData struct {
 }
 
 type winApp struct {
-	hwnd, instance, icon, pausedIcon uintptr
-	settings, edit                   uintptr
-	taskbarMessage                   uintptr
-	policy                           Policy
-	zh, manualHotkey, skipHotkey     bool
-	seen, pending                    uintptr
-	retries                          int
-	manualPending                    bool
+	hwnd, instance, icon, settingsIcon uintptr
+	settings                           uintptr
+	ui                                 *winSettingsUI
+	taskbarMessage                     uintptr
+	policy                             Policy
+	zh, manualHotkey, skipHotkey       bool
+	seen, pending                      uintptr
+	retries                            int
+	manualPending                      bool
 }
 
 var winCurrent *winApp
@@ -132,14 +131,18 @@ func winString(s string) *uint16 {
 }
 
 func (a *winApp) t(en, zh string) string {
-	if a.zh {
+	if a.policy.Language == "zh-CN" || (a.policy.Language == "" && a.zh) {
 		return zh
 	}
 	return en
 }
 
 func (a *winApp) alert(message string) {
-	winMessageBox.Call(a.hwnd, uintptr(unsafe.Pointer(winString(message))), uintptr(unsafe.Pointer(winString("PlainDrop"))), 0x30)
+	owner := a.hwnd
+	if a.settings != 0 {
+		owner = a.settings
+	}
+	winMessageBox.Call(owner, uintptr(unsafe.Pointer(winString(message))), uintptr(unsafe.Pointer(winString("PlainDrop"))), 0x30)
 }
 
 func (a *winApp) save(policy Policy) bool {
@@ -151,39 +154,10 @@ func (a *winApp) save(policy Policy) bool {
 	}
 	a.policy = policy
 	a.updateTray(1)
+	if a.ui != nil {
+		a.localizeSettings()
+	}
 	return true
-}
-
-func winMakeIcon(instance uintptr, paused bool) uintptr {
-	// CreateIcon uses word-aligned monochrome masks. Draw a page with
-	// punched-out strokes so the glyph remains readable at 16 pixels.
-	var and, xor [32]byte
-	for i := range and {
-		and[i] = 0xff
-	}
-	for y := 1; y < 15; y++ {
-		for x := 3; x < 13; x++ {
-			if (y < 4 && x > y+8) || (paused && y > 8 && x > 7) {
-				continue
-			}
-			index := y*2 + x/8
-			bit := byte(0x80 >> (x % 8))
-			and[index] &^= bit
-			if (y == 6 || y == 9 || y == 12) && x >= 5 && x <= 10 {
-				continue
-			}
-			xor[index] |= bit
-		}
-	}
-	if paused {
-		for y := 9; y < 15; y++ {
-			const pause = 0x35
-			and[y*2+1] &^= pause
-			xor[y*2+1] |= pause
-		}
-	}
-	icon, _, _ := winCreateIcon.Call(instance, 16, 16, 1, 1, uintptr(unsafe.Pointer(&and[0])), uintptr(unsafe.Pointer(&xor[0])))
-	return icon
 }
 
 func (a *winApp) updateTray(op uintptr) bool {
@@ -192,7 +166,6 @@ func (a *winApp) updateTray(op uintptr) bool {
 	status := a.t("Automatic cleaning on", "自动清理已开启")
 	if !a.policy.Auto {
 		status = a.t("Automatic cleaning off", "自动清理已关闭")
-		data.icon = a.pausedIcon
 	}
 	if a.policy.SkipNext {
 		status += a.t(" · Skip next armed", " · 已启用跳过下次")
@@ -263,61 +236,6 @@ func (a *winApp) command(id uintptr) {
 	}
 }
 
-func (a *winApp) showSettings() {
-	if a.settings != 0 {
-		winShowWindow.Call(a.settings, 5)
-		winForeground.Call(a.settings)
-		return
-	}
-	const defaultPosition = 0x80000000
-	window, _, _ := winCreateWindow.Call(0x10001, uintptr(unsafe.Pointer(winString("PlainDropSettings"))), uintptr(unsafe.Pointer(winString(a.t("PlainDrop Settings", "PlainDrop 设置")))),
-		0x00c80000, defaultPosition, defaultPosition, 480, 340, a.hwnd, 0, a.instance, 0)
-	if window == 0 {
-		a.alert(a.t("Could not open settings.", "无法打开设置。"))
-		return
-	}
-	a.settings = window
-	font, _, _ := winStockObject.Call(17) // DEFAULT_GUI_FONT
-	child := func(class, label string, exStyle, style, x, y, width, height, id uintptr) uintptr {
-		control, _, _ := winCreateWindow.Call(exStyle, uintptr(unsafe.Pointer(winString(class))), uintptr(unsafe.Pointer(winString(label))), 0x50000000|style,
-			x, y, width, height, window, id, a.instance, 0)
-		if control != 0 {
-			winSendMessage.Call(control, 0x30, font, 1)
-		}
-		return control
-	}
-	child("STATIC", a.t("Excluded apps (one .exe name or full path per line)", "排除的应用（每行一个 .exe 文件名或完整路径）"), 0, 0, 15, 15, 430, 23, 0)
-	a.edit = child("EDIT", "", 0x200, 0x210044, 15, 43, 430, 200, 10)
-	child("BUTTON", a.t("Save", "保存"), 0, 0x10001, 259, 252, 90, 28, winIDOK)
-	child("BUTTON", a.t("Cancel", "取消"), 0, 0x10000, 355, 252, 90, 28, winIDCancel)
-	if a.edit == 0 {
-		winDestroyWindow.Call(window)
-		return
-	}
-	winSendMessage.Call(a.edit, 0xc5, 65535, 0) // EM_SETLIMITTEXT
-	winSetWindowText.Call(a.edit, uintptr(unsafe.Pointer(winString(strings.Join(a.policy.Excluded, "\r\n")))))
-	winShowWindow.Call(window, 5)
-	winForeground.Call(window)
-	winSetFocus.Call(a.edit)
-}
-
-func (a *winApp) saveSettings() {
-	length, _, _ := winGetWindowTextLength.Call(a.edit)
-	if length > 65535 {
-		return
-	}
-	buf := make([]uint16, length+1)
-	got, _, _ := winGetWindowText.Call(a.edit, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
-	if got != length {
-		return
-	}
-	p := a.policy
-	p.Excluded = winExclusions(syscall.UTF16ToString(buf))
-	if a.save(p) {
-		winDestroyWindow.Call(a.settings)
-	}
-}
-
 func (a *winApp) queue(sequence uintptr, manual bool) {
 	a.seen = sequence
 	a.pending = sequence
@@ -354,16 +272,14 @@ func winSettingsProc(window, message, wparam, lparam uintptr) uintptr {
 	a := winCurrent
 	switch message {
 	case winWMCommand:
-		switch wparam & 0xffff {
-		case winIDOK:
-			a.saveSettings()
-			return 0
-		case winIDCancel:
-			winDestroyWindow.Call(window)
+		if a.applySettingsCommand(wparam&0xffff, (wparam>>16)&0xffff) {
 			return 0
 		}
+	case winAppsReady:
+		a.finishDiscovery()
+		return 0
 	case winWMDestroy:
-		a.settings, a.edit = 0, 0
+		a.settings, a.ui = 0, nil
 		return 0
 	}
 	result, _, _ := winDefaultProc.Call(window, message, wparam, lparam)
@@ -418,6 +334,9 @@ func winClass(instance uintptr, name string, proc uintptr, settings bool) bool {
 func run() {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
+	if hr, _, _ := winCoInitialize.Call(0, 2); int32(hr) >= 0 {
+		defer winCoUninitialize.Call()
+	}
 	mutex, _, err := winCreateMutex.Call(0, 0, uintptr(unsafe.Pointer(winString(`Local\PlainDrop.Tray.916e4ed8-48c3-451d-84f2-d23929ff23ca`))))
 	if mutex == 0 {
 		return
@@ -450,10 +369,12 @@ func run() {
 		return
 	}
 	defer winDestroyWindow.Call(a.hwnd)
-	a.icon = winMakeIcon(a.instance, false)
-	a.pausedIcon = winMakeIcon(a.instance, true)
+	width, _, _ := winSystemMetric.Call(49)
+	height, _, _ := winSystemMetric.Call(50)
+	a.icon = winResourceIcon(a.instance, width, height)
+	a.settingsIcon = winResourceIcon(a.instance, 48, 48)
 	defer winDestroyIcon.Call(a.icon)
-	defer winDestroyIcon.Call(a.pausedIcon)
+	defer winDestroyIcon.Call(a.settingsIcon)
 	if !a.updateTray(0) {
 		a.alert(a.t("Could not add the notification area icon.", "无法添加通知区域图标。"))
 		return
