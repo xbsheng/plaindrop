@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=PlainDrop
+Comment=Clear rich text formatting from the clipboard
+Comment[zh_CN]=清除剪贴板中的富文本格式
+Exec=plaindrop --settings
+Icon=plaindrop-symbolic
+Terminal=false
+Categories=Utility;
+Actions=CleanClipboard;
+
+[Desktop Action CleanClipboard]
+Name=Clean clipboard now
+Name[zh_CN]=立即清理剪贴板
+Exec=plaindrop --clean
