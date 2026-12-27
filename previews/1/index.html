@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="PlainDrop · 复制富文本，粘贴纯文本。Copy rich text, paste plain text.">
+<title>纸面 / Paper · PlainDrop</title>
+<link rel="icon" href="../../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body class="v1">
+<a class="skip" href="#main"><span lang="zh-CN">跳到正文</span><span lang="en">Skip to content</span></a>
+<header class="top wrap">
+<a class="brand" href="./">PlainDrop</a>
+<nav aria-label="PlainDrop">
+<a href="../"><span lang="zh-CN">对比方案</span><span lang="en">Compare</span></a><a href="#platforms"><span lang="zh-CN">平台</span><span lang="en">Platforms</span></a>
+<button type="button" id="language" aria-label="Switch language">EN</button>
+</nav>
+</header>
+<main id="main"><div class="hero wrap">
+<div class="headline"><p class="label"><span lang="zh-CN">剪贴板小工具</span><span lang="en">A clipboard utility</span></p><h1><span lang="zh-CN">复制文字。<br>留下<span class="accent">纯文本。</span></span><span lang="en">Copy the words.<br>Keep the <span class="accent">text.</span></span></h1>
+<p class="intro"><span lang="zh-CN">网页、文档和邮件里的字号、颜色与样式，留在原处。把文字和换行带到下一份文稿。</span><span lang="en">Leave the fonts, colors, and styles on the page they came from. Carry the words and line breaks into your next draft.</span></p><div class="calls"><a class="button" href="/plaindrop/#downloads"><span lang="zh-CN">下载 PlainDrop</span><span lang="en">Download PlainDrop</span> <span aria-hidden="true">↗</span></a><a href="#use"><span lang="zh-CN">使用方法</span><span lang="en">How it works</span> ↓</a></div></div>
+<section class="demo" id="demo" aria-label="PlainDrop demo">
+<div class="paper-sheet"><div><span class="label"><span lang="zh-CN">富文本</span><span lang="en">Rich text</span></span><div class="rich" data-source><strong><span lang="zh-CN">周五设计评审</span><span lang="en">Friday design review</span></strong><br><em><span lang="zh-CN">16:00 前发送首页草稿。</span><span lang="en">Send the homepage draft by 16:00.</span></em><br><u><span lang="zh-CN">参考：项目概览</span><span lang="en">Reference: project overview</span></u></div></div><div><span class="label"><span lang="zh-CN">纯文本</span><span lang="en">Plain text</span></span><pre data-result></pre></div></div><div class="demo-actions"><button type="button" class="run" data-run><span lang="zh-CN">去掉格式</span><span lang="en">Strip formatting</span> →</button><button type="button" data-reset><span lang="zh-CN">重置</span><span lang="en">Reset</span></button></div><p class="note"><span lang="zh-CN">演示只使用内置文本，不读取或修改系统剪贴板。</span><span lang="en">This demo uses built-in text and leaves your clipboard untouched.</span></p>
+<p class="visually-hidden" role="status" data-status></p></section>
+</div><section class="info wrap" id="use"><h2><span lang="zh-CN">日常怎么用</span><span lang="en">How it works</span></h2>
+<div><p><span lang="zh-CN">启动后在菜单栏或系统托盘打开 PlainDrop。默认开启自动清理，合格的富文本会变为纯文本，保留文字和换行。</span><span lang="en">Open PlainDrop from the menu bar or system tray. Automatic cleaning is on by default. Eligible rich text becomes plain text with its words and line breaks intact.</span></p>
+<p><span lang="zh-CN">要保留一次格式，先选「跳过下一次复制」。也可以关闭自动清理，需要时选「立即清理」。</span><span lang="en">Choose Skip Next Copy to retain formatting for the next eligible copy. You can also turn off automatic cleaning and use Clean Now on demand.</span></p>
+<details><summary><span lang="zh-CN">哪些内容会跳过？</span><span lang="en">What gets skipped?</span></summary><p><span lang="zh-CN">图片、文件、混合数据和标记为敏感的内容会被跳过。能否识别复制来源取决于系统和应用提供的元数据。</span><span lang="en">PlainDrop skips images, files, mixed data, and marked sensitive items. Source detection depends on metadata from the system and the source app.</span></p></details>
+<details><summary><span lang="zh-CN">内容会保存吗？</span><span lang="en">Is my text stored?</span></summary><p><span lang="zh-CN">清理在本机进行，不保留剪贴板历史，也不通过网络发送剪贴板内容。</span><span lang="en">PlainDrop cleans text on your device, keeps no clipboard history, and sends no clipboard contents over the network.</span></p></details></div></section><section class="platforms wrap" id="platforms"><h2><span lang="zh-CN">适用平台</span><span lang="en">On your desktop</span></h2><div class="platform-list"><article><h3>macOS</h3><p class="platform-tag"><span lang="zh-CN">菜单栏 · macOS 14+</span><span lang="en">Menu bar · macOS 14+</span></p><p><span lang="zh-CN">Apple 芯片选 arm64，Intel 选 amd64。应用采用 ad hoc 签名，未经 Apple 公证。</span><span lang="en">Choose arm64 for Apple silicon or amd64 for Intel. The app is ad hoc signed and has no Apple notarization.</span></p><p><span lang="zh-CN">系统成功注册快捷键后，⌘⌥⇧P 可立即清理。</span><span lang="en">Use ⌘⌥⇧P to clean now when the system registers the shortcut.</span></p></article><article><h3>Windows</h3><p class="platform-tag"><span lang="zh-CN">系统托盘 · amd64 / arm64</span><span lang="en">System tray · amd64 / arm64</span></p><p><span lang="zh-CN">解压后运行 PlainDrop.exe。托盘图标可能在任务栏的折叠菜单。来源不明或带有额外格式的项目可能会跳过。</span><span lang="en">Unzip and run PlainDrop.exe. Look in the taskbar overflow for its icon. Items with unknown sources or extra formats may be skipped.</span></p><p><span lang="zh-CN">快捷键注册成功后，Ctrl+Alt+V 立即清理，Ctrl+Alt+K 跳过下一次复制。</span><span lang="en">When registered, Ctrl+Alt+V cleans now and Ctrl+Alt+K skips the next copy.</span></p></article><article><h3>Linux</h3><p class="platform-tag"><span lang="zh-CN">X11 自动 · Wayland 手动</span><span lang="en">X11 automatic · Wayland manual</span></p><p><span lang="zh-CN">X11 自动清理需要 StatusNotifier / AppIndicator 托盘，支持不超过 128 KiB 的合格单个文本项目。没有托盘时可用 <code>plaindrop --settings</code>。</span><span lang="en">X11 automatic cleaning requires a StatusNotifier / AppIndicator tray and supports eligible single text items up to 128 KiB. Use <code>plaindrop --settings</code> without a tray.</span></p><p><span lang="zh-CN">Wayland 下运行 <code>plaindrop --clean</code>，把内容粘贴到纯文本面板，再选中并复制。Wayland 和 XWayland 均无法在后台改写。</span><span lang="en">On Wayland, run <code>plaindrop --clean</code>, paste into the plain-text pad, then select and copy. Background rewriting is unavailable on Wayland and XWayland.</span></p></article></div></section></main>
+<footer class="wrap footer"><a href="../"><span lang="zh-CN">所有方案</span><span lang="en">All previews</span> ↗</a><a href="https://github.com/xbsheng/plaindrop">GitHub ↗</a></footer>
+</body>
+</html>
