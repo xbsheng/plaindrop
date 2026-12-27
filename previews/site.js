@@ -1,4 +1,5 @@
 const query = new URLSearchParams(location.search);
+document.documentElement.toggleAttribute('data-thumbnail', query.get('thumbnail') === '1');
 const language = document.querySelector('#language');
 
 function currentLanguage() {
