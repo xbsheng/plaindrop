@@ -25,6 +25,7 @@
   <header class="top wrap">
     <a class="wordmark" href="./en.html"><img src="./mark.svg" alt="" width="32" height="32">PlainDrop</a>
     <nav aria-label="Main navigation">
+      <a href="#downloads">Download</a>
       <a class="nav-section" href="#tray">Use</a>
       <a class="nav-section" href="#platforms">Platforms</a>
       <a class="nav-section" href="#faq">FAQ</a>
@@ -37,7 +38,10 @@
         <p class="eyebrow"><span></span>A MENU BAR &amp; TRAY UTILITY</p>
         <h1 id="hero-title">Copy rich text.<br>Paste <span>plain.</span></h1>
         <p class="intro">Copy from a webpage or document and paste as usual. PlainDrop strips formatting from eligible rich text, keeping the words and line breaks.</p>
-        <a class="primary" href="#demo">Try the demo <span aria-hidden="true">↘</span></a>
+        <div class="hero-actions">
+          <a class="primary" href="#downloads">Download PlainDrop <span aria-hidden="true">↓</span></a>
+          <a href="#demo">Try the demo</a>
+        </div>
       </div>
       <div class="art" aria-hidden="true">
         <div class="track"></div><div class="sheet back"></div>
@@ -86,6 +90,38 @@ Reference: project overview</pre>
         <figcaption>macOS menu illustration · Default settings</figcaption>
       </figure>
     </section>
+    <section class="downloads wrap" id="downloads" aria-labelledby="downloads-title">
+      <h2 id="downloads-title">Download PlainDrop</h2>
+      <p class="release-links"><a href="https://github.com/xbsheng/plaindrop/releases/tag/v0.1.0">v0.1.0 · Installation and release notes</a> <a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/SHA256SUMS">SHA-256 checksums</a></p>
+      <div class="platform-grid">
+        <article>
+          <h3>macOS</h3>
+          <p class="platform-tag">macOS 14+</p>
+          <ul class="download-links">
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/PlainDrop-darwin-arm64.zip">Apple silicon (ARM64)</a></li>
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/PlainDrop-darwin-amd64.zip">Intel (x64)</a></li>
+          </ul>
+        </article>
+        <article>
+          <h3>Windows</h3>
+          <p class="platform-tag">ZIP</p>
+          <ul class="download-links">
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/PlainDrop-windows-amd64.zip">Intel / AMD (x64)</a></li>
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/PlainDrop-windows-arm64.zip">Windows on Arm (ARM64)</a></li>
+          </ul>
+        </article>
+        <article>
+          <h3>Debian 12 / Linux</h3>
+          <p class="platform-tag">DEB / tar.gz</p>
+          <ul class="download-links">
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/plaindrop_0.1.0_amd64.deb">amd64 · DEB</a></li>
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/plaindrop_0.1.0_arm64.deb">arm64 · DEB</a></li>
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/PlainDrop-linux-amd64.tar.gz">amd64 · tar.gz</a></li>
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/PlainDrop-linux-arm64.tar.gz">arm64 · tar.gz</a></li>
+          </ul>
+        </article>
+      </div>
+    </section>
     <section class="platforms wrap" id="platforms" aria-labelledby="platform-title">
       <h2 id="platform-title">On your desktop</h2>
       <div class="platform-grid">
@@ -104,12 +140,12 @@ Reference: project overview</pre>
       <details><summary>How do I keep formatting for one copy?</summary><p>Choose Skip Next Copy before copying. It resets after the next eligible automatic copy. Unsafe or excluded items leave it armed.</p></details>
       <details><summary>Can I exclude specific apps?</summary><p>Enter one identifier per line in settings. Use bundle IDs on macOS, executable names or paths on Windows, and clipboard-owner identifiers on Linux X11. When the source is detectable, matching ignores case.</p></details>
       <details><summary>What does link tracking removal change?</summary><p>It is off by default. When enabled, it removes known tracking parameters such as utm_source and fbclid from eligible HTTP(S) URLs. URLs with credentials, malformed queries, or unknown keys are preserved in full.</p></details>
-      <details><summary>Where can I download PlainDrop?</summary><p>Installers are not available from this site. If you already have a package, follow the platform instructions above.</p></details></div>
+      <details><summary>Where can I download PlainDrop?</summary><p>Choose the package for your operating system and processor in <a href="#downloads">Downloads</a>.</p></details></div>
     </section>
   </main>
   <footer class="wrap footer">
     <a class="wordmark" href="./en.html"><img src="./mark.svg" alt="" width="24" height="24">PlainDrop</a>
-    <a href="https://github.com/xbsheng/plaindrop">Website repository <span aria-hidden="true">↗</span></a>
+    <a href="https://github.com/xbsheng/plaindrop/tree/main/client">Client source <span aria-hidden="true">↗</span></a>
   </footer>
 </body>
 </html>

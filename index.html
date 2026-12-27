@@ -25,6 +25,7 @@
   <header class="top wrap">
     <a class="wordmark" href="./"><img src="./mark.svg" alt="" width="32" height="32">PlainDrop</a>
     <nav aria-label="主导航">
+      <a href="#downloads">下载</a>
       <a class="nav-section" href="#tray">使用</a>
       <a class="nav-section" href="#platforms">平台</a>
       <a class="nav-section" href="#faq">FAQ</a>
@@ -37,7 +38,10 @@
         <p class="eyebrow"><span></span>菜单栏与系统托盘工具</p>
         <h1 id="hero-title">复制有格式，<br>粘贴<span>纯文本。</span></h1>
         <p class="intro">从网页或文档复制，用平时的快捷键粘贴。PlainDrop 自动去掉符合条件的富文本格式，保留文字和换行。</p>
-        <a class="primary" href="#demo">试试去格式 <span aria-hidden="true">↘</span></a>
+        <div class="hero-actions">
+          <a class="primary" href="#downloads">下载 PlainDrop <span aria-hidden="true">↓</span></a>
+          <a href="#demo">试试去格式</a>
+        </div>
       </div>
       <div class="art" aria-hidden="true">
         <div class="track"></div><div class="sheet back"></div>
@@ -86,6 +90,38 @@
         <figcaption>macOS 菜单示意 · 默认设置</figcaption>
       </figure>
     </section>
+    <section class="downloads wrap" id="downloads" aria-labelledby="downloads-title">
+      <h2 id="downloads-title">下载 PlainDrop</h2>
+      <p class="release-links"><a href="https://github.com/xbsheng/plaindrop/releases/tag/v0.1.0">v0.1.0 · 安装与发布说明</a> <a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/SHA256SUMS">SHA-256 校验和</a></p>
+      <div class="platform-grid">
+        <article>
+          <h3>macOS</h3>
+          <p class="platform-tag">macOS 14+</p>
+          <ul class="download-links">
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/PlainDrop-darwin-arm64.zip">Apple 芯片（ARM64）</a></li>
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/PlainDrop-darwin-amd64.zip">Intel（x64）</a></li>
+          </ul>
+        </article>
+        <article>
+          <h3>Windows</h3>
+          <p class="platform-tag">ZIP</p>
+          <ul class="download-links">
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/PlainDrop-windows-amd64.zip">Intel / AMD (x64)</a></li>
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/PlainDrop-windows-arm64.zip">Windows on Arm（ARM64）</a></li>
+          </ul>
+        </article>
+        <article>
+          <h3>Debian 12 / Linux</h3>
+          <p class="platform-tag">DEB / tar.gz</p>
+          <ul class="download-links">
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/plaindrop_0.1.0_amd64.deb">amd64 · DEB</a></li>
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/plaindrop_0.1.0_arm64.deb">arm64 · DEB</a></li>
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/PlainDrop-linux-amd64.tar.gz">amd64 · tar.gz</a></li>
+            <li><a href="https://github.com/xbsheng/plaindrop/releases/download/v0.1.0/PlainDrop-linux-arm64.tar.gz">arm64 · tar.gz</a></li>
+          </ul>
+        </article>
+      </div>
+    </section>
     <section class="platforms wrap" id="platforms" aria-labelledby="platform-title">
       <h2 id="platform-title">在你的桌面上使用</h2>
       <div class="platform-grid">
@@ -104,12 +140,12 @@
       <details><summary>怎样保留一次格式？</summary><p>复制前打开「仅跳过下次复制」。开关会在下一次符合条件的自动清理时复位，遇到不安全或已排除的项目会继续等待。</p></details>
       <details><summary>能按应用排除吗？</summary><p>在设置中每行填一个应用标识。macOS 用应用包标识符，Windows 用可执行文件名或路径，Linux X11 用剪贴板所有者报告的标识。可识别来源时会忽略大小写匹配。</p></details>
       <details><summary>移除链接追踪参数会改什么？</summary><p>默认关闭。开启后会移除符合条件的 HTTP(S) 链接中的已知追踪参数，例如 utm_source 和 fbclid。遇到凭据、不规范查询或未知参数时，整个链接保持原样。</p></details>
-      <details><summary>在哪里下载安装包？</summary><p>此官网暂未提供安装包。已有安装包时，可按上面的平台说明启动。</p></details></div>
+      <details><summary>在哪里下载安装包？</summary><p>请在<a href="#downloads">下载区</a>选择适合系统和处理器架构的安装包。</p></details></div>
     </section>
   </main>
   <footer class="wrap footer">
     <a class="wordmark" href="./"><img src="./mark.svg" alt="" width="24" height="24">PlainDrop</a>
-    <a href="https://github.com/xbsheng/plaindrop">官网 GitHub 仓库 <span aria-hidden="true">↗</span></a>
+    <a href="https://github.com/xbsheng/plaindrop/tree/main/client">客户端源码 <span aria-hidden="true">↗</span></a>
   </footer>
 </body>
 </html>
